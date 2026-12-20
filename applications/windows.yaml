@@ -1,0 +1,10 @@
+china:
+  - Weixin.exe
+  - WeChat.exe
+  - QQ.exe
+  - DingTalk.exe
+  - Feishu.exe
+international:
+  - Telegram.exe
+  - Discord.exe
+  - Spotify.exe

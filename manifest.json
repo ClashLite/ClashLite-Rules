@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "presets": {
+    "mainland": {
+      "dns": {
+        "path": "dns/mainland.yaml",
+        "sha256": "1c442fab197b55460387824315cbcc2d3ee7d5f92a6b5aa4c77b3f9b12fa88fb"
+      },
+      "path": "presets/mainland.yaml",
+      "count": 926,
+      "sha256": "2db1452d8b750c7a346f7a2b382caa5caab14d802a227d47347cba38385f7c88"
+    },
+    "overseas": {
+      "dns": {
+        "path": "dns/overseas.yaml",
+        "sha256": "25fa2e460188bc724afef3fdaeeb45c0e4fbc2e9b34ec61a12758af536801da1"
+      },
+      "path": "presets/overseas.yaml",
+      "count": 926,
+      "sha256": "b23ccb0462a0f5cd83b5602d887ca66bf822e174d02963a99dfe100d79ea6135"
+    }
+  }
+}
