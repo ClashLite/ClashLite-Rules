@@ -46,6 +46,33 @@ def load_rules():
     return rules
 
 
+# Keep in sync with the client validator. Shared hosts cannot identify an app.
+SHARED = set("chrome msedge firefox safari chromium brave opera msedgewebview2 webview2 "
+             "node java javaw python python3 pythonw git curl wget electron svchost system "
+             "cmd powershell pwsh bash sh zsh clashlite concord".split())
+
+
+def applications(system):
+    if system not in SYSTEMS:
+        raise ValueError(system)
+    names = read(f"applications/{system}.yaml")
+    if set(names) != {"china", "international"}:
+        raise ValueError(system)
+    seen = set()
+    for group in names.values():
+        if not isinstance(group, list) or not group:
+            raise ValueError(system)
+        for name in group:
+            if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9一-鿿][a-zA-Z0-9一-鿿 ._-]{0,126}", name):
+                raise ValueError(name)
+            key = name.casefold()
+            if (key in seen or key.removesuffix(".exe") in SHARED or name != name.strip()
+                    or key.endswith(".exe") != (system == "windows")):
+                raise ValueError(name)
+            seen.add(key)
+    return names
+
+
 def compile_rules(preset, group="PROXY", apps=None):
     if (
         preset not in PRESETS or not group.strip() or group != group.strip()
@@ -59,19 +86,14 @@ def compile_rules(preset, group="PROXY", apps=None):
     for entry in source["private"]:
         kind, value, *flags = entry.split(",")
         result.append(",".join([kind, value, "DIRECT", *flags]))
-    if apps:
-        if apps not in SYSTEMS:
-            raise ValueError(apps)
-        names = read(f"applications/{apps}.yaml")
-        seen = set()
-        for region, target in (("china", cn), ("international", abroad)):
-            for name in names[region]:
-                if not re.fullmatch(r"[\w.-]+", name) or name.casefold() in seen:
-                    raise ValueError(name)
-                seen.add(name.casefold())
-                result.append(f"PROCESS-NAME,{name},{target}")
     for region, target in (("china", cn), ("international", abroad)):
         result.extend(f"{entry},{target}" for entry in source[region])
+    # First match wins: a domestic mirror used by a foreign launcher still
+    # follows its domain. Geo rules are only a fallback for unknown destinations.
+    if apps:
+        names = applications(apps)
+        for region, target in (("china", cn), ("international", abroad)):
+            result.extend(f"PROCESS-NAME,{name},{target}" for name in names[region])
     result.extend([f"GEOSITE,cn,{cn}", f"GEOIP,CN,{cn}", f"MATCH,{abroad}"])
     return result
 
@@ -113,8 +135,16 @@ def main():
             "path": path, "count": len(rules),
             "sha256": hashlib.sha256(files[path]).hexdigest(),
         }
-        for system in SYSTEMS:
-            compile_rules(preset, apps=system)
+    # Separate entries keep the schema-1 domain files usable by older clients
+    # and let new clients update just the process names for their own OS.
+    manifest["applications"] = {}
+    for system in SYSTEMS:
+        names = applications(system)
+        path = f"applications/{system}.yaml"
+        manifest["applications"][system] = {
+            "path": path, "count": sum(map(len, names.values())),
+            "sha256": hashlib.sha256((ROOT / path).read_bytes()).hexdigest(),
+        }
     files["manifest.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     for name, data in files.items():
         path = ROOT / name

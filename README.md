@@ -2,7 +2,7 @@
 
 [![校验预设](https://github.com/ClashLite/ClashLite-Rules/actions/workflows/validate.yml/badge.svg)](https://github.com/ClashLite/ClashLite-Rules/actions/workflows/validate.yml)
 
-为 [Clash Lite](https://github.com/ClashLite/Clash-Lite) 准备的中国大陆和海外回国分流预设。两套预设共用域名分类，方向相反。这里仅提供 YAML 配置片段，不提供节点或订阅。客户端尚未接入自动加载。
+为 [Clash Lite](https://github.com/ClashLite/Clash-Lite) 准备的中国大陆和海外回国分流预设。两套预设共用域名分类，方向相反。这里仅提供 YAML 配置片段，不提供节点或订阅。Clash Lite 按订阅启用智能分流。旧版只加载域名预设，程序清单通过独立的 `applications` 字段提供。
 
 | 使用场景 | 中国大陆服务 | 国际服务及其余流量 | 分流文件 | 可选 DNS |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 - **补充订阅**：保留订阅原有具体规则，将预设中除最后一条 `MATCH` 外的规则放在订阅兜底之前，保留订阅原来的兜底。已有宽泛规则可能提前命中，未分类流量仍遵循原订阅。
 - **按预设分流**：在保留的例外后使用完整预设，替换原有通用分流和兜底。不要把要保留的规则放在 `MATCH` 后面。
 
-预设依次匹配 [局域网](rules/private.yaml)、可选进程、[国内域名](rules/china.yaml)、[国际域名](rules/international.yaml)、中国大陆 GeoSite、国内 IP、剩余流量。域名规则覆盖对应子域名。网站分类按常见使用场景维护，跨国服务、共享域名和 CDN 可能需要自定义例外。
+预设依次匹配 [局域网](rules/private.yaml)、[国内域名](rules/china.yaml)、[国际域名](rules/international.yaml)、可选进程、中国大陆 GeoSite、国内 IP、剩余流量。域名规则覆盖对应子域名。网站分类按常见使用场景维护，跨国服务、共享域名和 CDN 可能需要自定义例外。
 
 ## 可选的 DNS 分流
 
@@ -56,7 +56,13 @@ python scripts/build.py --preset mainland --group "节点选择" --output local.
 python scripts/build.py --preset overseas --group "回国专线" --apps windows --output return.yaml
 ```
 
-[进程清单](applications/) 支持 `windows`、`macos`、`linux`。进程规则默认关闭，开启后需要内核识别进程。它会先于网站规则匹配，可能影响微信等应用内置浏览器打开的所有链接。
+[进程清单](applications/) 支持 `windows`、`macos`、`linux`。生成脚本默认不加程序，传入 `--apps` 后使用对应平台的进程名。应用内以「使用应用程序规则」勾选状态为准。域名优先于预设进程，例如在国内聊天软件中下载 GitHub 附件，仍按 GitHub 域名分流。未收录的域名可能跟随应用。同名进程无法区分，不要添加通用浏览器、解释器、系统服务和代理内核。
+
+### 软件源和模型下载
+
+- 追踪索引、重定向和最终文件域名，例如 GitHub 的 `release-assets.githubusercontent.com`、pip 的 `files.pythonhosted.org`、Gradle 插件、Rust 和 Go 模块、Docker 镜像及 Hugging Face 模型文件。优先添加服务专属域名，避免为单一下载站加入整个共享云存储后缀。
+- 官方海外源按国际服务处理，清华、科大、阿里云、华为云、npmmirror、rsproxy 等国内镜像按国内服务处理。GLM 国内开放平台 `open.bigmodel.cn` 和国际站 `api.z.ai` 分开判断。
+- 域名覆盖的回归样例见 [下载与镜像测试](scripts/test_rules.py)。新增生态时同时补充真实主机名和两套预设的预期结果。
 
 ## 维护规则
 
